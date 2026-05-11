@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+
+  :root{
+    --bg:#0A0A0A;
+    --bg-soft:#111111;
+    --bg-card:#1A1A1A;
+    --bg-elev:#1F1F1F;
+    --line:#1F1F1F;
+    --line-soft:#2A2A2A;
+    --line-strong:#404040;
+    --text:#FAFAF9;
+    --text-dim:#A8A29E;
+    --text-muted:#6B6B6B;
+    --accent:#D4FF3A;
+    --accent-soft:rgba(212,255,58,0.12);
+    --warn:#FF9559;
+    --danger:#FF6B6B;
+    --wa:#9FE89F;          /* WhatsApp green muted to fit palette */
+    /* Legacy color aliases for inline styles (kept muted to fit editorial palette) */
+    --orange:#FF9559;
+    --red:#FF6B6B;
+    --blue:#9FCBFF;
+    --accent2:#D4B8FF;
+    --muted:#6B6B6B;
+    --serif:'Fraunces',Georgia,serif;
+    --body:'Inter','SF Pro Text',system-ui,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+
+  html,body{font-feature-settings:"ss01","ss02"}
+  body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;font-size:14px;-webkit-font-smoothing:antialiased;letter-spacing:-0.005em}
+
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--line-soft);border-radius:3px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--line-strong)}
+
+  /* ================ LAYOUT ================ */
+  .app{display:flex;height:100vh}
+  .sidebar{width:240px;background:var(--bg-soft);border-right:1px solid var(--line);display:flex;flex-direction:column;flex-shrink:0}
+  .main{flex:1;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+  .content{flex:1;overflow-y:auto;padding:48px 56px}
+
+  /* ================ SIDEBAR ================ */
+  .logo{padding:24px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+  .logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-style:italic;font-weight:600;font-size:18px;color:#000}
+  .logo-icon i{display:none}
+  .logo-text{font-family:var(--serif);font-weight:500;font-size:20px;letter-spacing:-0.02em}
+  .logo-text::after{content:"."}
+  .logo-badge{font-size:9px;background:var(--bg-card);border:1px solid var(--line);color:var(--text-dim);padding:3px 7px;border-radius:999px;font-family:var(--mono);letter-spacing:0.08em;text-transform:uppercase}
+
+  .nav{padding:18px 12px;flex:1}
+  .nav-section{font-size:10px;color:var(--text-muted);padding:14px 10px 8px;letter-spacing:0.16em;font-family:var(--mono);text-transform:uppercase}
+  .nav-section::before{content:"— "}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--text-dim);transition:all 0.15s ease;margin-bottom:2px;font-size:13px;font-weight:400;letter-spacing:-0.005em}
+  .nav-item:hover{background:var(--bg-card);color:var(--text)}
+  .nav-item.active{background:var(--bg-card);color:var(--text);position:relative}
+  .nav-item.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;background:var(--accent);border-radius:1px}
+  .nav-item i{font-size:16px;color:inherit;opacity:0.85}
+
+  .sidebar-bottom{padding:14px 12px;border-top:1px solid var(--line)}
+  .status-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.35}}
+
+  /* ================ TOPBAR ================ */
+  .topbar{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 56px;background:var(--bg)}
+  .topbar-title{font-family:var(--serif);font-weight:500;font-size:22px;letter-spacing:-0.02em}
+  .topbar-actions{display:flex;gap:10px;align-items:center}
+
+  /* ================ BUTTONS ================ */
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);cursor:pointer;font-size:13px;font-weight:500;font-family:var(--body);transition:all 0.18s ease;background:transparent;color:var(--text);letter-spacing:-0.005em}
+  .btn-primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+  .btn-primary:hover{background:#E0FF55;transform:translateY(-1px)}
+  .btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--line)}
+  .btn-ghost:hover{background:var(--bg-card);color:var(--text);border-color:var(--line-soft)}
+  .btn-sm{padding:6px 12px;font-size:12px}
+  .btn-wa{background:transparent;color:var(--wa);border:1px solid rgba(159,232,159,0.3)}
+  .btn-wa:hover{background:rgba(159,232,159,0.08)}
+
+  /* ================ CARDS ================ */
+  .card{background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:24px}
+  .metric-card{background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:24px;transition:border-color 0.2s}
+  .metric-card:hover{border-color:var(--line-soft)}
+  .metric-label{font-size:10px;color:var(--text-muted);margin-bottom:12px;font-family:var(--mono);letter-spacing:0.16em;text-transform:uppercase}
+  .metric-label::before{content:"— "}
+  .metric-val{font-size:42px;font-weight:400;font-family:var(--serif);letter-spacing:-0.03em;line-height:1}
+  .metric-sub{font-size:12px;color:var(--text-muted);margin-top:10px;font-family:var(--mono);letter-spacing:0.04em}
+  .metric-up{color:var(--accent)}
+  .metric-down{color:var(--danger)}
+
+  /* ================ GRID ================ */
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+  /* ================ VIEWS ================ */
+  .view{display:none}
+  .view.active{display:block;animation:fadeIn 0.3s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .section-title{font-family:var(--serif);font-weight:500;font-size:24px;letter-spacing:-0.02em;margin-bottom:18px}
+  .section-title em{color:var(--accent);font-style:italic;font-weight:500}
+
+  /* ================ FLOW BUILDER CANVAS ================ */
+  .builder-canvas{background:var(--bg-soft);border:1px solid var(--line);border-radius:16px;position:relative;overflow:hidden;height:440px}
+  .canvas-grid{position:absolute;inset:0;background-image:radial-gradient(circle,var(--line-soft) 1px,transparent 1px);background-size:28px 28px;opacity:0.7}
+  .flow-nodes{position:relative;padding:32px;height:100%}
+  .node{position:absolute;background:var(--bg-card);border:1px solid var(--line-soft);border-radius:12px;padding:14px 16px;min-width:180px;cursor:pointer;transition:all 0.18s ease;backdrop-filter:blur(4px)}
+  .node:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:0 6px 20px rgba(212,255,58,0.08)}
+  .node-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;background:var(--bg-elev);border:1px solid var(--line);margin-bottom:8px;color:var(--text)}
+  .node-title{font-size:13px;font-weight:500;color:var(--text);letter-spacing:-0.005em}
+  .node-sub{font-size:11px;color:var(--text-muted);margin-top:3px;font-family:var(--mono)}
+  .node-badge{position:absolute;top:-8px;right:-8px;font-size:9px;font-family:var(--mono);background:var(--bg-card);color:var(--accent);padding:3px 7px;border-radius:999px;border:1px solid var(--line-soft);letter-spacing:0.08em;text-transform:uppercase}
+  .flow-svg{position:absolute;inset:0;pointer-events:none}
+
+  /* Palette */
+  .palette{background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .palette-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:grab;transition:all 0.15s;font-size:13px;color:var(--text-dim);border:1px solid transparent}
+  .palette-item:hover{background:var(--bg-elev);color:var(--text);border-color:var(--line-soft)}
+  .palette-icon{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;background:var(--bg);border:1px solid var(--line)}
+
+  /* ================ AI ASSISTANT ================ */
+  .ai-panel{background:var(--bg-card);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;height:480px;overflow:hidden}
+  .ai-header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+  .ai-messages{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:16px}
+  .msg{display:flex;flex-direction:column;gap:6px}
+  .msg-label{font-size:9px;font-family:var(--mono);color:var(--text-muted);letter-spacing:0.16em;text-transform:uppercase}
+  .msg-label::before{content:"— "}
+  .msg-user{background:var(--accent-soft);border:1px solid rgba(212,255,58,0.25);padding:12px 16px;border-radius:12px;font-size:13px;color:var(--text);align-self:flex-end;max-width:80%;line-height:1.5}
+  .msg-ai{background:var(--bg-elev);border:1px solid var(--line-soft);padding:14px 18px;border-radius:12px;font-size:13px;color:var(--text);max-width:90%;line-height:1.65}
+  .ai-input-row{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;background:var(--bg-soft)}
+  .ai-input-row input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--text);font-family:var(--body);font-size:13px;outline:none;transition:border-color 0.15s}
+  .ai-input-row input:focus{border-color:var(--line-strong)}
+  .send-btn{width:36px;height:36px;border-radius:50%;background:var(--accent);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#000;transition:all 0.15s}
+  .send-btn:hover{transform:scale(1.05)}
+  .send-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+  .spinner{width:14px;height:14px;border:2px solid var(--line-soft);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ================ WHATSAPP MOCK ================ */
+  .wa-preview{background:#0a1410;border:1px solid var(--line-soft);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;height:480px}
+  .wa-header{background:rgba(159,232,159,0.06);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;gap:12px}
+  .wa-avatar{width:40px;height:40px;border-radius:50%;background:rgba(159,232,159,0.15);display:flex;align-items:center;justify-content:center;color:var(--wa);font-weight:500}
+  .wa-messages{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .wa-msg-in,.wa-msg-out{padding:9px 14px;border-radius:14px;font-size:13px;max-width:80%;line-height:1.45;position:relative}
+  .wa-msg-in{background:var(--bg-card);border:1px solid var(--line);align-self:flex-end;border-bottom-right-radius:4px}
+  .wa-msg-out{background:rgba(159,232,159,0.1);border:1px solid rgba(159,232,159,0.18);align-self:flex-start;color:var(--text);border-bottom-left-radius:4px}
+  .wa-time{font-size:9px;color:var(--text-muted);margin-top:5px;font-family:var(--mono)}
+  .wa-input-row{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;background:var(--bg-soft)}
+  .wa-input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:9px 16px;color:var(--text);font-family:var(--body);font-size:13px;outline:none}
+
+  /* ================ FLOW LIST ================ */
+  .flow-row{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line);transition:background 0.15s}
+  .flow-row:last-child{border-bottom:none}
+  .flow-row:hover{background:var(--bg-elev)}
+  .flow-info{display:flex;align-items:center;gap:14px;flex:1}
+  .flow-status{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .flow-status.on{background:var(--accent);box-shadow:0 0 8px rgba(212,255,58,0.4)}
+  .flow-status.off{background:var(--text-muted)}
+  .flow-name{font-size:14px;font-weight:500;color:var(--text);letter-spacing:-0.005em}
+  .flow-meta{font-size:11px;color:var(--text-muted);margin-top:3px;font-family:var(--mono)}
+  .flow-actions{display:flex;gap:8px;align-items:center}
+  .flow-toggle,.toggle{width:38px;height:22px;border-radius:999px;background:var(--bg-elev);border:1px solid var(--line-soft);cursor:pointer;position:relative;transition:all 0.2s;padding:0}
+  .flow-toggle.on,.toggle.on{background:var(--accent);border-color:var(--accent)}
+  .flow-toggle-dot,.toggle-thumb{width:14px;height:14px;border-radius:50%;background:var(--text);position:absolute;top:50%;left:3px;transform:translateY(-50%);transition:all 0.2s}
+  .flow-toggle.on .flow-toggle-dot,.toggle.on .toggle-thumb{left:21px;background:#000}
+
+  /* ================ INTEGRATIONS ================ */
+  .integration-card{background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:22px;transition:all 0.2s;display:flex;flex-direction:column;gap:14px}
+  .integration-card:hover{border-color:var(--line-soft);transform:translateY(-1px)}
+  .integration-icon{width:42px;height:42px;border-radius:10px;background:var(--bg-elev);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .integration-info{flex:1}
+  .integration-name{font-size:15px;font-weight:500;color:var(--text);font-family:var(--serif);letter-spacing:-0.01em}
+  .integration-desc{font-size:12px;color:var(--text-muted);margin-top:3px}
+  .badge-connected{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);padding:4px 10px;border-radius:999px;font-size:10px;font-family:var(--mono);letter-spacing:0.08em;text-transform:uppercase;border:1px solid rgba(212,255,58,0.2)}
+  .badge-pending{display:inline-flex;align-items:center;gap:6px;background:var(--bg-elev);color:var(--text-muted);padding:4px 10px;border-radius:999px;font-size:10px;font-family:var(--mono);letter-spacing:0.08em;text-transform:uppercase;border:1px solid var(--line-soft)}
+
+  /* ================ CHIPS ================ */
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-family:var(--mono);letter-spacing:0.04em;border:1px solid var(--line-soft);background:var(--bg-elev);color:var(--text-dim)}
+  .chip-green,.chip-wa{color:var(--accent);border-color:rgba(212,255,58,0.25);background:var(--accent-soft)}
+  .chip-blue{color:#9FCBFF;border-color:rgba(159,203,255,0.2);background:rgba(159,203,255,0.06)}
+  .chip-orange{color:var(--warn);border-color:rgba(255,149,89,0.2);background:rgba(255,149,89,0.06)}
+  .chip-purple{color:#D4B8FF;border-color:rgba(212,184,255,0.2);background:rgba(212,184,255,0.06)}
+
+  /* ================ ANALYTICS BARS ================ */
+  .chart-bar{background:var(--accent);border-radius:3px 3px 0 0;transition:opacity 0.2s}
+  .chart-bar:hover{opacity:0.8}
+
+  /* ================ BUILD-IN-PUBLIC ================ */
+  .x-post{background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .x-metrics{display:flex;gap:18px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--text-muted);font-family:var(--mono)}
+  .x-metric{display:flex;align-items:center;gap:5px}
+
+  /* ================ SUB-TABS ================ */
+  .sub-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:24px}
+  .sub-tab{padding:10px 18px;font-size:13px;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;font-family:var(--body);letter-spacing:-0.005em}
+  .sub-tab:hover{color:var(--text-dim)}
+  .sub-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+  /* ================ MISC ================ */
+  .divider{border-bottom:1px solid var(--line);margin:24px 0}
+  .toast{position:fixed;bottom:32px;right:32px;background:var(--bg-card);border:1px solid var(--line-soft);border-radius:10px;padding:12px 18px;font-size:13px;color:var(--text);z-index:1000;animation:slideIn 0.3s ease;box-shadow:0 12px 32px rgba(0,0,0,0.5)}
+  @keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+  .connector{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--bg-elev);border:1px solid var(--line-soft);font-size:11px;color:var(--text-dim);font-family:var(--mono)}
+
+  /* Eyebrow label utility (matches marketing site) */
+  .eyebrow{font-size:11px;font-family:var(--mono);color:var(--text-muted);letter-spacing:0.16em;text-transform:uppercase;margin-bottom:10px;display:inline-flex;align-items:center;gap:8px}
+  .eyebrow::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--accent)}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">F</div>
+      <div>
+        <div class="logo-text">Flow</div>
+      </div>
+      <span class="logo-badge">v0.2</span>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">MAIN</div>
+      <div class="nav-item active" onclick="navigate('dashboard',this)"><i class="ti ti-layout-dashboard"></i>Dashboard</div>
+      <div class="nav-item" onclick="navigate('builder',this)"><i class="ti ti-topology-star"></i>Flow Builder</div>
+      <div class="nav-item" onclick="navigate('flows',this)"><i class="ti ti-list"></i>My Flows</div>
+      <div class="nav-section" style="margin-top:8px">CHANNELS</div>
+      <div class="nav-item" onclick="navigate('whatsapp',this)"><i class="ti ti-brand-whatsapp"></i>WhatsApp</div>
+      <div class="nav-item" onclick="navigate('gmail',this)"><i class="ti ti-mail"></i>Gmail</div>
+      <div class="nav-section" style="margin-top:8px">GROW</div>
+      <div class="nav-item" onclick="navigate('integrations',this)"><i class="ti ti-plug"></i>Integrations</div>
+      <div class="nav-item" onclick="navigate('analytics',this)"><i class="ti ti-chart-bar"></i>Analytics</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:rgba(0,232,135,0.05);border:1px solid rgba(0,232,135,0.15);margin-bottom:8px">
+        <div class="status-dot"></div>
+        <span style="font-size:12px;color:var(--accent)">API connected</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 10px">
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px" id="user-avatar">U</div>
+        <div style="flex:1;min-width:0;overflow:hidden">
+          <div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="user-email-display">user@example.com</div>
+          <div style="font-size:10px;color:var(--muted);font-family:var(--mono)" id="user-plan-display">FREE</div>
+        </div>
+        <button onclick="logout()" title="Sign out" style="background:transparent;border:none;color:var(--muted);cursor:pointer;padding:4px;border-radius:4px" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--muted)'"><i class="ti ti-logout" style="font-size:16px"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" onclick="showToast('⚡ Syncing all flows...')"><i class="ti ti-refresh"></i>Sync</button>
+        <button class="btn btn-primary btn-sm" onclick="navigate('builder',null)"><i class="ti ti-plus"></i>New Flow</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div id="view-dashboard" class="view active">
+        <div class="grid-4" style="margin-bottom:20px">
+          <div class="metric-card">
+            <div class="metric-label">ACTIVE FLOWS</div>
+            <div class="metric-val">12</div>
+            <div class="metric-sub metric-up">↑ 3 this week</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">WA MESSAGES SENT</div>
+            <div class="metric-val">1,842</div>
+            <div class="metric-sub metric-up">↑ 22% vs last week</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">TIME SAVED (hrs)</div>
+            <div class="metric-val">48.6</div>
+            <div class="metric-sub" style="color:var(--muted)">This month</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">AI CREDITS USED</div>
+            <div class="metric-val">3.2k</div>
+            <div class="metric-sub metric-up">7k remaining</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Recent Flows -->
+          <div>
+            <div class="section-title">Recent flows</div>
+            <div id="flow-list">
+              <div class="flow-row">
+                <div style="display:flex;align-items:center;gap:10px;flex:1">
+                  <div class="flow-status on"></div>
+                  <div>
+                    <div style="font-size:13px;font-weight:500">WhatsApp → Claude → Notion</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px">Ran 38 times today</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span class="chip chip-wa">WA</span>
+                  <div class="toggle on" onclick="toggleFlow(this)"><div class="toggle-thumb"></div></div>
+                </div>
+              </div>
+              <div class="flow-row">
+                <div style="display:flex;align-items:center;gap:10px;flex:1">
+                  <div class="flow-status on"></div>
+                  <div>
+                    <div style="font-size:13px;font-weight:500">Gmail → Calendar → WA Notify</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px">Ran 15 times today</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span class="chip chip-blue">MAIL</span>
+                  <div class="toggle on" onclick="toggleFlow(this)"><div class="toggle-thumb"></div></div>
+                </div>
+              </div>
+              <div class="flow-row">
+                <div style="display:flex;align-items:center;gap:10px;flex:1">
+                  <div class="flow-status off"></div>
+                  <div>
+                    <div style="font-size:13px;font-weight:500">Daily GST Reminder → WA</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px">Scheduled: 9:00 AM</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span class="chip chip-orange">SCHED</span>
+                  <div class="toggle" onclick="toggleFlow(this)"><div class="toggle-thumb"></div></div>
+                </div>
+              </div>
+              <div class="flow-row">
+                <div style="display:flex;align-items:center;gap:10px;flex:1">
+                  <div class="flow-status on"></div>
+                  <div>
+                    <div style="font-size:13px;font-weight:500">Notion Task → WA Summary</div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px">Ran 7 times today</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span class="chip chip-purple">AI</span>
+                  <div class="toggle on" onclick="toggleFlow(this)"><div class="toggle-thumb"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Activity Chart -->
+          <div>
+            <div class="section-title">Weekly activity</div>
+            <div class="card" style="padding:16px">
+              <div style="display:flex;align-items:flex-end;gap:8px;height:120px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:var(--accent);opacity:0.6;border-radius:4px 4px 0 0;height:40%" class="chart-bar"></div>
+                  <div style="font-size:10px;color:var(--muted);margin-top:4px">Mon</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:var(--accent);opacity:0.6;border-radius:4px 4px 0 0;height:65%" class="chart-bar"></div>
+                  <div style="font-size:10px;color:var(--muted);margin-top:4px">Tue</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:var(--accent);opacity:0.6;border-radius:4px 4px 0 0;height:50%" class="chart-bar"></div>
+                  <div style="font-size:10px;color:var(--muted);margin-top:4px">Wed</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:var(--accent);opacity:0.6;border-radius:4px 4px 0 0;height:80%" class="chart-bar"></div>
+                  <div style="font-size:10px;color:var(--muted);margin-top:4px">Thu</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:var(--accent);opacity:0.8;border-radius:4px 4px 0 0;height:95%" class="chart-bar"></div>
+                  <div style="font-size:10px;color:var(--muted);margin-top:4px">Fri</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:var(--accent);opacity:0.4;border-radius:4px 4px 0 0;height:30%" class="chart-bar"></div>
+                  <div style="font-size:10px;color:var(--muted);margin-top:4px">Sat</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:var(--accent);opacity:0.3;border-radius:4px 4px 0 0;height:20%" class="chart-bar"></div>
+                  <div style="font-size:10px;color:var(--muted);margin-top:4px">Sun</div>
+                </div>
+              </div>
+              <div style="margin-top:12px;font-size:12px;color:var(--muted)">Total executions this week: <span style="color:var(--text);font-weight:600">312</span></div>
+            </div>
+
+            <div class="card" style="margin-top:12px;padding:14px">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                <div style="font-size:13px;font-weight:600">WhatsApp Status</div>
+                <span class="badge-connected">CONNECTED</span>
+              </div>
+              <div style="display:flex;gap:16px">
+                <div style="text-align:center">
+                  <div style="font-size:20px;font-weight:600;color:var(--wa)">847</div>
+                  <div style="font-size:11px;color:var(--muted)">Delivered</div>
+                </div>
+                <div style="text-align:center">
+                  <div style="font-size:20px;font-weight:600;color:var(--accent)">731</div>
+                  <div style="font-size:11px;color:var(--muted)">Read</div>
+                </div>
+                <div style="text-align:center">
+                  <div style="font-size:20px;font-weight:600;color:var(--orange)">89</div>
+                  <div style="font-size:11px;color:var(--muted)">Replied</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLOW BUILDER -->
+      <div id="view-builder" class="view">
+        <div class="grid-2" style="gap:16px">
+          <!-- Canvas + Node Palette -->
+          <div style="grid-column:1/3">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <div style="display:flex;gap:8px">
+                <span class="chip chip-green">TRIGGER</span>
+                <span style="font-size:12px;color:var(--muted);align-self:center">→</span>
+                <span class="chip chip-purple">AI PROCESS</span>
+                <span style="font-size:12px;color:var(--muted);align-self:center">→</span>
+                <span class="chip chip-wa">WA ACTION</span>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-ghost btn-sm" onclick="showToast('Flow saved!')"><i class="ti ti-device-floppy"></i>Save</button>
+                <button class="btn btn-primary btn-sm" onclick="showToast('Flow activated!')"><i class="ti ti-player-play"></i>Activate</button>
+              </div>
+            </div>
+
+            <!-- SVG Canvas -->
+            <div class="builder-canvas">
+              <div class="canvas-grid"></div>
+              <svg style="position:absolute;inset:0;width:100%;height:100%;z-index:1" id="connections">
+                <!-- Connections drawn by JS -->
+              </svg>
+              <!-- Nodes -->
+              <div class="node" id="node-trigger" style="top:40px;left:30px;border-color:rgba(249,115,22,0.6)" onclick="selectNode('trigger')">
+                <div class="node-icon" style="background:rgba(249,115,22,0.15)">
+                  <i class="ti ti-brand-whatsapp" style="font-size:18px;color:var(--wa)"></i>
+                </div>
+                <div class="node-title">WhatsApp Trigger</div>
+                <div class="node-sub">Message received</div>
+                <span class="node-badge" style="background:rgba(249,115,22,0.1);color:var(--orange)">TRIGGER</span>
+              </div>
+              <div class="node" id="node-claude" style="top:40px;left:250px;border-color:rgba(124,58,237,0.5)" onclick="selectNode('claude')">
+                <div class="node-icon" style="background:rgba(124,58,237,0.15)">
+                  <i class="ti ti-brain" style="font-size:18px;color:#A78BFA"></i>
+                </div>
+                <div class="node-title">Claude AI</div>
+                <div class="node-sub">Process & understand</div>
+                <span class="node-badge" style="background:rgba(124,58,237,0.1);color:#A78BFA">claude-sonnet</span>
+              </div>
+              <div class="node" id="node-notion" style="top:190px;left:250px" onclick="selectNode('notion')">
+                <div class="node-icon" style="background:rgba(255,255,255,0.05)">
+                  <i class="ti ti-file-text" style="font-size:18px;color:#F0F0F2"></i>
+                </div>
+                <div class="node-title">Notion</div>
+                <div class="node-sub">Save to database</div>
+                <span class="node-badge" style="background:rgba(255,255,255,0.05);color:var(--muted)">ACTION</span>
+              </div>
+              <div class="node" id="node-reply" style="top:190px;left:470px;border-color:rgba(37,211,102,0.4)" onclick="selectNode('reply')">
+                <div class="node-icon" style="background:rgba(37,211,102,0.1)">
+                  <i class="ti ti-send" style="font-size:18px;color:var(--wa)"></i>
+                </div>
+                <div class="node-title">WA Reply</div>
+                <div class="node-sub">Send smart reply</div>
+                <span class="node-badge" style="background:rgba(37,211,102,0.1);color:var(--wa)">ACTION</span>
+              </div>
+              <div class="node" id="node-calendar" style="top:40px;left:470px" onclick="selectNode('calendar')">
+                <div class="node-icon" style="background:rgba(59,130,246,0.1)">
+                  <i class="ti ti-calendar" style="font-size:18px;color:#60A5FA"></i>
+                </div>
+                <div class="node-title">Calendar</div>
+                <div class="node-sub">Create event</div>
+                <span class="node-badge" style="background:rgba(59,130,246,0.1);color:#60A5FA">ACTION</span>
+              </div>
+            </div>
+
+            <!-- Node Inspector -->
+            <div class="card" id="node-inspector" style="margin-top:12px;display:none">
+              <div style="font-size:12px;font-family:var(--mono);color:var(--muted);margin-bottom:8px">NODE CONFIG</div>
+              <div id="inspector-content"></div>
+            </div>
+          </div>
+
+          <!-- AI Assistant + WA Preview side by side -->
+          <div style="grid-column:1/2">
+            <div class="section-title" style="margin-bottom:8px">AI flow assistant</div>
+            <div class="ai-panel">
+              <div class="ai-header">
+                <div style="width:24px;height:24px;border-radius:6px;background:rgba(124,58,237,0.2);display:flex;align-items:center;justify-content:center">
+                  <i class="ti ti-sparkles" style="font-size:14px;color:#A78BFA"></i>
+                </div>
+                <span style="font-size:12px;font-weight:500">Claude Flow Assistant</span>
+                <div class="status-dot" style="margin-left:auto"></div>
+              </div>
+              <div class="ai-messages" id="ai-messages">
+                <div class="msg">
+                  <div class="msg-label">CLAUDE</div>
+                  <div class="msg-ai">Hi! I can help you build automation flows. Describe what you want to automate and I'll suggest the best setup — including WhatsApp triggers, AI processing, and actions.</div>
+                </div>
+              </div>
+              <div class="ai-input-row">
+                <input type="text" id="ai-input" placeholder="e.g. when client WhatsApps me, save to Notion..." onkeydown="if(event.key==='Enter')sendAIMessage()">
+                <button class="btn btn-primary btn-sm" onclick="sendAIMessage()" id="ai-btn"><i class="ti ti-send"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <div style="grid-column:2/3">
+            <div class="section-title" style="margin-bottom:8px">WhatsApp preview</div>
+            <div class="wa-preview">
+              <div class="wa-header">
+                <div class="wa-avatar">R</div>
+                <div>
+                  <div style="font-size:13px;font-weight:500">FlowAI Bot</div>
+                  <div style="font-size:10px;color:#8696A0">online</div>
+                </div>
+              </div>
+              <div class="wa-messages" id="wa-messages">
+                <div class="wa-msg-in">Hi, what's today's sales total?<div class="wa-time">10:32 AM</div></div>
+                <div class="wa-msg-out">Fetching from Notion... ₹84,200 today across 12 orders. Top product: Chemical X-400. Want the full report?<div class="wa-time">10:32 AM ✓✓</div></div>
+              </div>
+              <div class="wa-input-row">
+                <input class="wa-input" id="wa-input" placeholder="Test your flow..." onkeydown="if(event.key==='Enter')sendWAMessage()">
+                <div class="send-btn" onclick="sendWAMessage()"><i class="ti ti-send"></i></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- MY FLOWS -->
+      <div id="view-flows" class="view">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div class="section-title" style="margin:0">All flows</div>
+          <button class="btn btn-primary btn-sm" onclick="navigate('builder',null)"><i class="ti ti-plus"></i>New Flow</button>
+        </div>
+        <div id="all-flows-list"></div>
+      </div>
+
+      <!-- WHATSAPP -->
+      <div id="view-whatsapp" class="view">
+        <div class="grid-2" style="gap:16px">
+          <div>
+            <div class="section-title">WhatsApp Business API</div>
+            <div class="card" style="margin-bottom:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div style="width:40px;height:40px;background:rgba(37,211,102,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                    <i class="ti ti-brand-whatsapp" style="font-size:22px;color:var(--wa)"></i>
+                  </div>
+                  <div>
+                    <div style="font-weight:600">Twilio WhatsApp</div>
+                    <div style="font-size:11px;color:var(--muted)">+1 415 523 8886</div>
+                  </div>
+                </div>
+                <span class="badge-connected">ACTIVE</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center">
+                <div style="background:var(--surface2);border-radius:8px;padding:10px">
+                  <div style="font-size:18px;font-weight:600;color:var(--wa)">1,842</div>
+                  <div style="font-size:10px;color:var(--muted)">Sent</div>
+                </div>
+                <div style="background:var(--surface2);border-radius:8px;padding:10px">
+                  <div style="font-size:18px;font-weight:600;color:var(--accent)">731</div>
+                  <div style="font-size:10px;color:var(--muted)">Delivered</div>
+                </div>
+                <div style="background:var(--surface2);border-radius:8px;padding:10px">
+                  <div style="font-size:18px;font-weight:600;color:var(--blue)">89</div>
+                  <div style="font-size:10px;color:var(--muted)">Replies</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-title">Active WhatsApp flows</div>
+            <div class="flow-row" style="margin-bottom:8px">
+              <div style="display:flex;align-items:center;gap:10px;flex:1">
+                <i class="ti ti-bolt" style="color:var(--accent);font-size:16px"></i>
+                <div>
+                  <div style="font-size:13px;font-weight:500">Order Update Notifier</div>
+                  <div style="font-size:11px;color:var(--muted)">Triggers on new Notion row</div>
+                </div>
+              </div>
+              <div class="toggle on" onclick="toggleFlow(this)"><div class="toggle-thumb"></div></div>
+            </div>
+            <div class="flow-row" style="margin-bottom:8px">
+              <div style="display:flex;align-items:center;gap:10px;flex:1">
+                <i class="ti ti-calendar-event" style="color:#60A5FA;font-size:16px"></i>
+                <div>
+                  <div style="font-size:13px;font-weight:500">Meeting Reminder</div>
+                  <div style="font-size:11px;color:var(--muted)">30 min before Google Calendar event</div>
+                </div>
+              </div>
+              <div class="toggle on" onclick="toggleFlow(this)"><div class="toggle-thumb"></div></div>
+            </div>
+            <div class="flow-row">
+              <div style="display:flex;align-items:center;gap:10px;flex:1">
+                <i class="ti ti-robot" style="color:#A78BFA;font-size:16px"></i>
+                <div>
+                  <div style="font-size:13px;font-weight:500">AI Customer Support</div>
+                  <div style="font-size:11px;color:var(--muted)">Claude answers incoming WA queries</div>
+                </div>
+              </div>
+              <div class="toggle on" onclick="toggleFlow(this)"><div class="toggle-thumb"></div></div>
+            </div>
+
+            <div style="margin-top:16px">
+              <div class="section-title">Template messages</div>
+              <div class="card" style="padding:12px;margin-bottom:8px">
+                <div style="font-size:12px;font-weight:500;margin-bottom:4px">Daily Sales Report</div>
+                <div style="font-size:11px;color:var(--muted);line-height:1.5">Hello {{name}}, today's sales: ₹{{amount}} | Orders: {{count}} | Report: {{link}}</div>
+                <div style="margin-top:8px;display:flex;gap:6px">
+                  <span class="chip chip-green">APPROVED</span>
+                  <span style="font-size:11px;color:var(--muted);align-self:center">Sent 127 times</span>
+                </div>
+              </div>
+              <div class="card" style="padding:12px">
+                <div style="font-size:12px;font-weight:500;margin-bottom:4px">GST Reminder</div>
+                <div style="font-size:11px;color:var(--muted);line-height:1.5">Reminder: GST filing due {{date}}. Pending amount: ₹{{gst_amount}}. Contact CA {{ca_name}}.</div>
+                <div style="margin-top:8px;display:flex;gap:6px">
+                  <span class="chip chip-orange">PENDING</span>
+                  <span style="font-size:11px;color:var(--muted);align-self:center">Under review</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">Live whatsapp simulator</div>
+            <div class="wa-preview" style="height:480px;display:flex;flex-direction:column">
+              <div class="wa-header">
+                <div class="wa-avatar">C</div>
+                <div>
+                  <div style="font-size:13px;font-weight:500">Client (Test)</div>
+                  <div style="font-size:10px;color:#8696A0">FlowAI processes your message</div>
+                </div>
+              </div>
+              <div class="wa-messages" id="wa-sim-messages" style="flex:1;overflow-y:auto">
+                <div style="text-align:center;font-size:10px;color:#8696A0;margin:8px 0">Today</div>
+              </div>
+              <div class="wa-input-row">
+                <input class="wa-input" id="wa-sim-input" placeholder="Simulate client message..." onkeydown="if(event.key==='Enter')sendSimMessage()">
+                <div class="send-btn" onclick="sendSimMessage()"><i class="ti ti-send"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTEGRATIONS -->
+      <div id="view-integrations" class="view">
+        <div class="section-title">Connected apps</div>
+        <div class="grid-2" style="margin-bottom:20px">
+          <div class="integration-card">
+            <div class="integration-icon" style="background:rgba(37,211,102,0.1)"><i class="ti ti-brand-whatsapp" style="color:var(--wa)"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">WhatsApp Business</div>
+              <div class="integration-desc">Twilio API · +1 415 523 8886</div>
+            </div>
+            <span class="badge-connected">CONNECTED</span>
+          </div>
+          <div class="integration-card">
+            <div class="integration-icon" style="background:rgba(234,67,53,0.1)"><i class="ti ti-mail" style="color:#EA4335"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">Gmail</div>
+              <div class="integration-desc">roshankumar@gmail.com</div>
+            </div>
+            <span class="badge-connected">CONNECTED</span>
+          </div>
+          <div class="integration-card">
+            <div class="integration-icon" style="background:rgba(255,255,255,0.05)"><i class="ti ti-file-text" style="color:var(--text)"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">Notion</div>
+              <div class="integration-desc">3 databases linked</div>
+            </div>
+            <span class="badge-connected">CONNECTED</span>
+          </div>
+          <div class="integration-card">
+            <div class="integration-icon" style="background:rgba(66,133,244,0.1)"><i class="ti ti-calendar" style="color:#4285F4"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">Google Calendar</div>
+              <div class="integration-desc">2 calendars synced</div>
+            </div>
+            <span class="badge-connected">CONNECTED</span>
+          </div>
+          <div class="integration-card">
+            <div class="integration-icon" style="background:rgba(124,58,237,0.1)"><i class="ti ti-brain" style="color:#A78BFA"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">Claude AI (Anthropic)</div>
+              <div class="integration-desc">claude-sonnet-4 · 3.2k tokens used</div>
+            </div>
+            <span class="badge-connected">ACTIVE</span>
+          </div>
+          <div class="integration-card">
+            <div class="integration-icon" style="background:rgba(59,130,246,0.1)"><i class="ti ti-brand-google-drive" style="color:#60A5FA"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">Google Drive</div>
+              <div class="integration-desc">Not connected</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="showToast('Opening OAuth...')">Connect</button>
+          </div>
+          <div class="integration-card">
+            <div class="integration-icon" style="background:rgba(249,115,22,0.1)"><i class="ti ti-brand-zapier" style="color:var(--orange)"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">Twilio SMS</div>
+              <div class="integration-desc">Fallback SMS delivery</div>
+            </div>
+            <span class="badge-pending">SETUP</span>
+          </div>
+          <div class="integration-card">
+            <div class="integration-icon" style="background:rgba(0,232,135,0.1)"><i class="ti ti-webhook" style="color:var(--accent)"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">Webhooks</div>
+              <div class="integration-desc">Custom HTTP endpoints</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="showToast('Webhook builder coming soon!')">Configure</button>
+          </div>
+        </div>
+
+        <div class="section-title">Coming soon</div>
+        <div class="grid-3">
+          <div class="integration-card" style="opacity:0.5">
+            <div class="integration-icon" style="background:rgba(0,0,0,0.1)"><i class="ti ti-brand-instagram" style="color:#E1306C"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">Instagram DM</div>
+              <div class="integration-desc">Meta Business API</div>
+            </div>
+          </div>
+          <div class="integration-card" style="opacity:0.5">
+            <div class="integration-icon" style="background:rgba(0,0,0,0.1)"><i class="ti ti-brand-telegram" style="color:#2CA5E0"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">Telegram Bot</div>
+              <div class="integration-desc">Bot API</div>
+            </div>
+          </div>
+          <div class="integration-card" style="opacity:0.5">
+            <div class="integration-icon" style="background:rgba(0,0,0,0.1)"><i class="ti ti-file-spreadsheet" style="color:#34A853"></i></div>
+            <div class="integration-info">
+              <div class="integration-name">Google Sheets</div>
+              <div class="integration-desc">Sheets API</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS / BUILD IN PUBLIC -->
+      <div id="view-analytics" class="view">
+        <div class="grid-2" style="gap:16px">
+          <div>
+            <div class="section-title">Build in public — X metrics</div>
+            <div class="grid-4" style="margin-bottom:16px">
+              <div class="metric-card">
+                <div class="metric-label">FOLLOWERS</div>
+                <div class="metric-val" style="font-size:22px">347</div>
+                <div class="metric-sub metric-up">↑ 42 this week</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">IMPRESSIONS</div>
+                <div class="metric-val" style="font-size:22px">12.4k</div>
+                <div class="metric-sub metric-up">↑ 3.2k</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">POSTS</div>
+                <div class="metric-val" style="font-size:22px">18</div>
+                <div class="metric-sub" style="color:var(--muted)">This month</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">INBOUND LEADS</div>
+                <div class="metric-val" style="font-size:22px">3</div>
+                <div class="metric-sub metric-up">From X posts</div>
+              </div>
+            </div>
+
+            <div class="section-title">Recent posts</div>
+            <div class="x-post">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                <div style="width:28px;height:28px;border-radius:50%;background:rgba(0,232,135,0.1);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--accent)">R</div>
+                <div style="font-size:12px;font-weight:500">@roshan_builds</div>
+                <div style="font-size:11px;color:var(--muted);margin-left:auto">2h ago</div>
+              </div>
+              <div style="font-size:12px;line-height:1.6;color:var(--text)">Just added WhatsApp as a trigger + action in FlowAI 🚀 Now any message you receive can kick off a full automation — Claude AI processes it, saves to Notion, replies back. No dashboard needed. Just WhatsApp. #buildinpublic #indiemaker</div>
+              <div class="x-metrics">
+                <div class="x-metric"><i class="ti ti-heart"></i>84</div>
+                <div class="x-metric"><i class="ti ti-repeat"></i>31</div>
+                <div class="x-metric"><i class="ti ti-message"></i>12</div>
+                <div class="x-metric"><i class="ti ti-eye"></i>2.1k</div>
+              </div>
+            </div>
+            <div class="x-post">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                <div style="width:28px;height:28px;border-radius:50%;background:rgba(0,232,135,0.1);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--accent)">R</div>
+                <div style="font-size:12px;font-weight:500">@roshan_builds</div>
+                <div style="font-size:11px;color:var(--muted);margin-left:auto">1d ago</div>
+              </div>
+              <div style="font-size:12px;line-height:1.6;color:var(--text)">Week 3 of building FlowAI. Honest update: Zapier integration took 4 days. WhatsApp API approval took 3 weeks. But first paying customer conversation happening now 👀 #buildinpublic</div>
+              <div class="x-metrics">
+                <div class="x-metric"><i class="ti ti-heart"></i>127</div>
+                <div class="x-metric"><i class="ti ti-repeat"></i>48</div>
+                <div class="x-metric"><i class="ti ti-message"></i>23</div>
+                <div class="x-metric"><i class="ti ti-eye"></i>4.8k</div>
+              </div>
+            </div>
+
+            <div style="margin-top:16px">
+              <div class="section-title">Draft post</div>
+              <div class="card">
+                <textarea id="post-draft" style="width:100%;background:transparent;border:none;color:var(--text);font-size:12px;font-family:var(--font);resize:none;outline:none;min-height:80px;line-height:1.6" placeholder="What did you build today? Share your progress..."></textarea>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+                  <span id="char-count" style="font-size:11px;color:var(--muted)">0 / 280</span>
+                  <div style="display:flex;gap:6px">
+                    <button class="btn btn-ghost btn-sm" onclick="generatePost()"><i class="ti ti-sparkles"></i>AI Draft</button>
+                    <button class="btn btn-primary btn-sm" onclick="showToast('Posted to X!')"><i class="ti ti-brand-x"></i>Post</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">Growth projection</div>
+            <div class="card" style="padding:16px;margin-bottom:16px">
+              <div style="display:flex;align-items:flex-end;gap:6px;height:140px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:rgba(124,58,237,0.4);border-radius:4px 4px 0 0;height:5%"></div>
+                  <div style="font-size:9px;color:var(--muted);margin-top:4px">M1</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:rgba(124,58,237,0.4);border-radius:4px 4px 0 0;height:8%"></div>
+                  <div style="font-size:9px;color:var(--muted);margin-top:4px">M2</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:rgba(124,58,237,0.4);border-radius:4px 4px 0 0;height:14%"></div>
+                  <div style="font-size:9px;color:var(--muted);margin-top:4px">M3</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:rgba(124,58,237,0.5);border-radius:4px 4px 0 0;height:22%"></div>
+                  <div style="font-size:9px;color:var(--muted);margin-top:4px">M4</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:rgba(124,58,237,0.6);border-radius:4px 4px 0 0;height:35%"></div>
+                  <div style="font-size:9px;color:var(--muted);margin-top:4px">M5</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:rgba(124,58,237,0.7);border-radius:4px 4px 0 0;height:52%"></div>
+                  <div style="font-size:9px;color:var(--muted);margin-top:4px">M6</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:#A78BFA;border-radius:4px 4px 0 0;height:70%"></div>
+                  <div style="font-size:9px;color:var(--muted);margin-top:4px">M7</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end">
+                  <div style="width:100%;background:#A78BFA;border-radius:4px 4px 0 0;height:85%"></div>
+                  <div style="font-size:9px;color:var(--muted);margin-top:4px">M8</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end;position:relative">
+                  <div style="width:100%;background:var(--accent2);border-radius:4px 4px 0 0;height:100%"></div>
+                  <div style="font-size:9px;color:var(--muted);margin-top:4px">M12</div>
+                  <div style="position:absolute;top:-18px;font-size:9px;color:#A78BFA;font-family:var(--mono);white-space:nowrap">₹5L MRR</div>
+                </div>
+              </div>
+              <div style="margin-top:10px;font-size:11px;color:var(--muted)">Conservative 12-month MRR projection with WhatsApp integration</div>
+            </div>
+
+            <div class="section-title">Unit economics</div>
+            <div class="card" style="padding:14px">
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+                <span style="color:var(--muted)">Target Price / client</span>
+                <span style="font-weight:500">₹5,000 – ₹8,000 / mo</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+                <span style="color:var(--muted)">CAC (setup fee)</span>
+                <span style="font-weight:500">₹10,000 one-time</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+                <span style="color:var(--muted)">Payback period</span>
+                <span style="font-weight:500;color:var(--accent)">2 months</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:12px">
+                <span style="color:var(--muted)">Break-even clients</span>
+                <span style="font-weight:500;color:var(--accent)">6 clients</span>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:12px;padding:14px;border-color:rgba(0,232,135,0.2)">
+              <div style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:8px">🎯 Next Milestone</div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.6">Close first <strong style="color:var(--text)">3 GIDC clients</strong> in Vapi-Valsad at ₹5k/mo each = ₹15k MRR. Post the journey on X. Use traction to apply for <strong style="color:var(--text)">India startup grants</strong> (Startup India, iCreate Gujarat).</div>
+              <div style="margin-top:10px;display:flex;gap:6px">
+                <span class="chip chip-green">0/3 clients</span>
+                <span class="chip chip-orange">₹0 MRR</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GMAIL VIEW -->
+      <div id="view-gmail" class="view">
+        <div class="card" style="padding:20px;text-align:center">
+          <i class="ti ti-mail" style="font-size:40px;color:var(--muted)"></i>
+          <div style="margin-top:10px;font-size:14px;font-weight:500">Gmail Integration</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">Use Gmail as a trigger or action in your flows. Connected as roshankumar@gmail.com</div>
+          <button class="btn btn-primary" style="margin-top:16px" onclick="navigate('builder',null)"><i class="ti ti-plus"></i>Create Gmail Flow</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+// =================================================================
+// AUTH GATE — redirect to login if no token
+// =================================================================
+const API_BASE = 'http://localhost:4000/api';
+const flowToken = localStorage.getItem('flow_token');
+const flowUser = JSON.parse(localStorage.getItem('flow_user') || 'null');
+
+if (!flowToken || !flowUser) {
+  window.location.href = './login.html';
+}
+
+// Authenticated fetch helper
+async function apiCall(path, opts = {}) {
+  const res = await fetch(API_BASE + path, {
+    ...opts,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + flowToken,
+      ...(opts.headers || {}),
+    },
+  });
+  if (res.status === 401) {
+    localStorage.removeItem('flow_token');
+    localStorage.removeItem('flow_user');
+    window.location.href = './login.html';
+    throw new Error('Session expired');
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Request failed' }));
+    throw new Error(err.error || 'Request failed');
+  }
+  return res.json();
+}
+
+// Backend proxy for Claude (replaces direct anthropic.com calls)
+async function generateWithClaude(prompt, systemPrompt) {
+  const data = await apiCall('/ai/generate', {
+    method: 'POST',
+    body: JSON.stringify({ prompt, system: systemPrompt }),
+  });
+  return data.text || '';
+}
+
+function logout() {
+  localStorage.removeItem('flow_token');
+  localStorage.removeItem('flow_user');
+  window.location.href = './login.html';
+}
+
+// =================================================================
+
+const pageNames={dashboard:'Dashboard',builder:'Flow Builder',flows:'My Flows',whatsapp:'WhatsApp',gmail:'Gmail',integrations:'Integrations',analytics:'Analytics'};
+
+function navigate(view,el){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const v=document.getElementById('view-'+view);
+  if(v)v.classList.add('active');
+  document.getElementById('page-title').textContent=pageNames[view]||view;
+  if(el)el.classList.add('active');
+  else{
+    document.querySelectorAll('.nav-item').forEach(n=>{
+      if(n.textContent.trim().toLowerCase().includes(pageNames[view]?.toLowerCase().split(' ')[0]||''))
+        n.classList.add('active');
+    });
+  }
+}
+
+function toggleFlow(el){
+  el.classList.toggle('on');
+  const row=el.closest('.flow-row');
+  const dot=row?.querySelector('.flow-status');
+  if(dot){dot.classList.toggle('on');dot.classList.toggle('off')}
+  showToast(el.classList.contains('on')?'Flow activated!':'Flow paused');
+}
+
+// Draw SVG connections
+function drawConnections(){
+  const svg=document.getElementById('connections');
+  if(!svg)return;
+  const canvas=svg.closest('.builder-canvas');
+  const cr=canvas.getBoundingClientRect();
+  const pairs=[['node-trigger','node-claude'],['node-claude','node-notion'],['node-claude','node-calendar'],['node-notion','node-reply']];
+  let paths='';
+  pairs.forEach(([from,to])=>{
+    const a=document.getElementById(from);
+    const b=document.getElementById(to);
+    if(!a||!b)return;
+    const ar=a.getBoundingClientRect();
+    const br=b.getBoundingClientRect();
+    const x1=ar.right-cr.left;
+    const y1=ar.top-cr.top+ar.height/2;
+    const x2=br.left-cr.left;
+    const y2=br.top-cr.top+br.height/2;
+    const cx=(x1+x2)/2;
+    paths+=`<path d="M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}" stroke="rgba(0,232,135,0.3)" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>`;
+  });
+  svg.innerHTML=paths;
+}
+
+const nodeConfigs={
+  trigger:{title:'WhatsApp Trigger',html:`<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Phone Number: <strong style="color:var(--text)">+1 415 523 8886</strong></div><div style="font-size:12px;color:var(--muted)">Condition: <strong style="color:var(--text)">Any incoming message</strong></div><div style="margin-top:8px;font-size:11px;color:var(--muted)">Outputs: message_text, sender_phone, timestamp</div>`},
+  claude:{title:'Claude AI',html:`<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Model: <strong style="color:#A78BFA">claude-sonnet-4</strong></div><div style="font-size:12px;color:var(--muted)">System prompt: <em style="color:var(--text)">You are a business assistant...</em></div><div style="margin-top:8px;font-size:11px;color:var(--muted)">Outputs: response_text, intent, entities</div>`},
+  notion:{title:'Notion Save',html:`<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Database: <strong style="color:var(--text)">Customer Queries</strong></div><div style="font-size:12px;color:var(--muted)">Fields: message, intent, timestamp, sender</div>`},
+  reply:{title:'WhatsApp Reply',html:`<div style="font-size:12px;color:var(--muted);margin-bottom:8px">To: <strong style="color:var(--text)">{{trigger.sender_phone}}</strong></div><div style="font-size:12px;color:var(--muted)">Message: <strong style="color:var(--text)">{{claude.response_text}}</strong></div>`},
+  calendar:{title:'Google Calendar',html:`<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Action: <strong style="color:var(--text)">Create Event</strong></div><div style="font-size:12px;color:var(--muted)">Title: {{claude.entities.event_title}}</div>`},
+};
+
+function selectNode(id){
+  document.querySelectorAll('.node').forEach(n=>n.classList.remove('active'));
+  document.getElementById('node-'+id)?.classList.add('active');
+  const inspector=document.getElementById('node-inspector');
+  const content=document.getElementById('inspector-content');
+  const cfg=nodeConfigs[id];
+  if(cfg&&inspector&&content){
+    content.innerHTML=`<div style="font-size:13px;font-weight:600;margin-bottom:10px">${cfg.title}</div>${cfg.html}`;
+    inspector.style.display='block';
+  }
+}
+
+// AI Chat
+async function sendAIMessage(){
+  const input=document.getElementById('ai-input');
+  const msg=input.value.trim();
+  if(!msg)return;
+  input.value='';
+  const msgs=document.getElementById('ai-messages');
+  msgs.innerHTML+=`<div class="msg"><div class="msg-label">YOU</div><div class="msg-user">${msg}</div></div>`;
+  msgs.innerHTML+=`<div class="msg" id="ai-thinking"><div class="msg-label">CLAUDE</div><div class="msg-ai" style="display:flex;align-items:center;gap:8px"><div class="spinner"></div><span style="color:var(--muted);font-size:11px">Thinking...</span></div></div>`;
+  msgs.scrollTop=msgs.scrollHeight;
+  document.getElementById('ai-btn').disabled=true;
+  try{
+    const text = await generateWithClaude(
+      msg,
+      'You are FlowAI\'s assistant helping users build automation flows. The platform connects WhatsApp, Gmail, Google Calendar, Notion, and Claude AI. When the user describes what they want to automate, suggest a specific flow: Trigger → Process → Action. Keep responses short (3-5 sentences), practical, and mention which nodes to use. Format: suggest the flow as "Trigger: X → Claude AI: [what it does] → Action: Y". Be enthusiastic about WhatsApp automations.'
+    );
+    document.getElementById('ai-thinking').outerHTML=`<div class="msg"><div class="msg-label">CLAUDE</div><div class="msg-ai">${text || 'I can help you build that flow! Try using WhatsApp as the trigger and Claude AI to process the incoming message.'}</div></div>`;
+  }catch(e){
+    document.getElementById('ai-thinking').outerHTML=`<div class="msg"><div class="msg-label">CLAUDE</div><div class="msg-ai">Flow suggestion: WhatsApp Trigger → Claude AI (process intent) → Notion (save record) → WhatsApp Reply. This handles most business automation needs!</div></div>`;
+  }
+  msgs.scrollTop=msgs.scrollHeight;
+  document.getElementById('ai-btn').disabled=false;
+}
+
+// WA Preview send
+function sendWAMessage(){
+  const input=document.getElementById('wa-input');
+  const msg=input.value.trim();
+  if(!msg)return;
+  input.value='';
+  const msgs=document.getElementById('wa-messages');
+  msgs.innerHTML+=`<div class="wa-msg-in">${msg}<div class="wa-time">${getTime()}</div></div>`;
+  setTimeout(()=>{
+    msgs.innerHTML+=`<div class="wa-msg-out">Processing via Claude AI...<div class="wa-time">${getTime()} ✓</div></div>`;
+    msgs.scrollTop=msgs.scrollHeight;
+  },800);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+// WA Simulator (AI powered)
+async function sendSimMessage(){
+  const input=document.getElementById('wa-sim-input');
+  const msg=input.value.trim();
+  if(!msg)return;
+  input.value='';
+  const msgs=document.getElementById('wa-sim-messages');
+  msgs.innerHTML+=`<div class="wa-msg-in">${msg}<div class="wa-time">${getTime()}</div></div>`;
+  msgs.innerHTML+=`<div class="wa-msg-out" id="wa-typing">typing...<div class="wa-time">${getTime()}</div></div>`;
+  msgs.scrollTop=msgs.scrollHeight;
+  try{
+    const text = await generateWithClaude(
+      msg,
+      'You are a WhatsApp business automation bot for a small Indian business. You receive customer messages and respond helpfully and concisely (1-2 sentences max). You can handle order queries, pricing, appointments, and business info. Be warm, professional, and use "₹" for prices. Keep responses short like real WhatsApp messages.'
+    );
+    document.getElementById('wa-typing').outerHTML=`<div class="wa-msg-out">${text || 'Thank you for your message! Our team will get back to you shortly.'}<div class="wa-time">${getTime()} ✓✓</div></div>`;
+  }catch(e){
+    document.getElementById('wa-typing').outerHTML=`<div class="wa-msg-out">Thank you! I've noted your query and will respond shortly. 🙏<div class="wa-time">${getTime()} ✓✓</div></div>`;
+  }
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+// Generate post with AI
+async function generatePost(){
+  const el=document.getElementById('post-draft');
+  el.value='Generating...';
+  try{
+    const text = await generateWithClaude(
+      'Generate a build in public tweet about adding WhatsApp automation to FlowAI',
+      'Write a build-in-public tweet for FlowAI, an automation tool for Indian SMBs with WhatsApp integration and Claude AI. Under 280 chars. Be authentic, share progress/struggle/win. Use 1-2 relevant hashtags: #buildinpublic #indiemaker #saas. No quotes. Just the tweet text.'
+    );
+    el.value=text||'Shipped WhatsApp triggers in FlowAI today. Businesses can now automate responses without touching a dashboard — just WhatsApp + Claude AI. The vision is getting real. 🚀 #buildinpublic';
+    updateCharCount();
+  }catch(e){
+    el.value='Just shipped WhatsApp triggers in FlowAI! 🚀 Any incoming WA message can now kick off a full automation. Claude AI processes it, saves to Notion, replies back. No dashboard needed. #buildinpublic #indiemaker';
+    updateCharCount();
+  }
+}
+
+function updateCharCount(){
+  const el=document.getElementById('post-draft');
+  const cc=document.getElementById('char-count');
+  if(el&&cc){
+    const len=el.value.length;
+    cc.textContent=`${len} / 280`;
+    cc.style.color=len>280?'var(--red)':len>240?'var(--orange)':'var(--muted)';
+  }
+}
+
+// Populate all flows
+function populateFlows(){
+  const flows=[
+    {name:'WhatsApp → Claude → Notion',trigger:'WA',runs:'38/day',status:true},
+    {name:'Gmail → Calendar → WA Notify',trigger:'MAIL',runs:'15/day',status:true},
+    {name:'Daily GST Reminder → WA',trigger:'SCHED',runs:'1/day',status:false},
+    {name:'Notion Task → WA Summary',trigger:'AI',runs:'7/day',status:true},
+    {name:'New Email → Claude Summary → Notion',trigger:'MAIL',runs:'22/day',status:true},
+    {name:'WA Keyword → Notion CRM → Reply',trigger:'WA',runs:'11/day',status:true},
+    {name:'Calendar Event → WA Reminder',trigger:'CAL',runs:'4/day',status:true},
+    {name:'Webhook → Claude → WA Alert',trigger:'API',runs:'3/day',status:false},
+  ];
+  const container=document.getElementById('all-flows-list');
+  if(!container)return;
+  container.innerHTML=flows.map(f=>`
+    <div class="flow-row">
+      <div style="display:flex;align-items:center;gap:10px;flex:1">
+        <div class="flow-status ${f.status?'on':'off'}"></div>
+        <div>
+          <div style="font-size:13px;font-weight:500">${f.name}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">Ran ${f.runs}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="showToast('Opening flow editor...')"><i class="ti ti-edit"></i></button>
+        <div class="toggle ${f.status?'on':''}" onclick="toggleFlow(this)"><div class="toggle-thumb"></div></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function getTime(){
+  return new Date().toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit'});
+}
+
+let toastTimer;
+function showToast(msg){
+  let t=document.querySelector('.toast');
+  if(t)t.remove();
+  t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`<i class="ti ti-check" style="color:var(--accent)"></i><span>${msg}</span>`;
+  document.body.appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t?.remove(),2500);
+}
+
+// Init
+window.addEventListener('load',()=>{
+  setTimeout(drawConnections,200);
+  populateFlows();
+  document.getElementById('post-draft')?.addEventListener('input',updateCharCount);
+
+  // Show real user info from JWT
+  if (flowUser) {
+    const email = flowUser.email || 'user@example.com';
+    const plan = (flowUser.plan || 'FREE').toUpperCase();
+    const avatar = (email[0] || 'U').toUpperCase();
+    const emailEl = document.getElementById('user-email-display');
+    const planEl = document.getElementById('user-plan-display');
+    const avatarEl = document.getElementById('user-avatar');
+    if (emailEl) emailEl.textContent = email;
+    if (planEl) planEl.textContent = plan;
+    if (avatarEl) avatarEl.textContent = avatar;
+  }
+
+  // Load real flows from the backend
+  loadMyFlows();
+});
+window.addEventListener('resize',drawConnections);
+
+// Load actual user automations from API
+async function loadMyFlows() {
+  try {
+    const automations = await apiCall('/automations');
+    if (Array.isArray(automations) && automations.length > 0) {
+      const flowsList = document.getElementById('flows-list');
+      if (flowsList) {
+        flowsList.innerHTML = automations.map(a => `
+          <div class="flow-row">
+            <div class="flow-info">
+              <div class="flow-status ${a.status === 'active' ? 'on' : 'off'}"></div>
+              <div>
+                <div class="flow-name">${escapeHtmlSafe(a.name)}</div>
+                <div class="flow-meta">${a.run_count || 0} runs · last: ${a.last_run_at ? new Date(a.last_run_at).toLocaleString() : 'never'}</div>
+              </div>
+            </div>
+            <div class="flow-actions">
+              <button class="flow-toggle ${a.status === 'active' ? 'on' : ''}" onclick="toggleAutomation(${a.id}, this)"><div class="flow-toggle-dot"></div></button>
+              <button class="btn btn-ghost btn-sm" onclick="runAutomation(${a.id})"><i class="ti ti-player-play"></i>Run</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+  } catch (e) {
+    console.warn('Could not load flows:', e.message);
+  }
+}
+
+async function runAutomation(id) {
+  try {
+    showToast('Running flow...');
+    const result = await apiCall(`/automations/${id}/run`, { method: 'POST' });
+    showToast(result.status === 'success' ? '✓ Flow completed' : '⚠ Flow had errors');
+  } catch (e) {
+    showToast('Run failed: ' + e.message);
+  }
+}
+
+async function toggleAutomation(id, btn) {
+  try {
+    const result = await apiCall(`/automations/${id}/toggle`, { method: 'POST' });
+    btn.classList.toggle('on', result.status === 'active');
+    showToast(result.status === 'active' ? 'Flow activated' : 'Flow paused');
+  } catch (e) {
+    showToast('Toggle failed: ' + e.message);
+  }
+}
+
+function escapeHtmlSafe(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Flow — Automate the work you don't want to do.</title>
+<meta name="description" content="Flow connects your tools and lets AI run the workflows you've been doing by hand. Email, calendar, notes, AI — wired together in minutes." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..900,0..100;1,9..144,300..900,0..100&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg-soft: #0f0f0f;
+    --bg-card: #141414;
+    --bg-elev: #1a1a1a;
+    --line: #1f1f1f;
+    --line-soft: #2a2a2a;
+    --line-bright: #3a3a3a;
+    --text: #fafaf9;
+    --text-dim: #a8a29e;
+    --text-muted: #6b6b6b;
+    --accent: #d4ff3a;
+    --accent-dim: #d4ff3a30;
+    --accent-soft: #d4ff3a10;
+    --shadow: 0 32px 64px -12px rgba(0, 0, 0, 0.8);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.011em;
+  }
+  ::selection { background: var(--accent); color: #000; }
+
+  .display, h1, h2, h3 {
+    font-family: 'Fraunces', serif;
+    font-feature-settings: 'ss01' on, 'ss02' on;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+    font-variation-settings: 'opsz' 144, 'SOFT' 50;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .italic { font-style: italic; font-variation-settings: 'opsz' 144, 'SOFT' 100; }
+
+  /* Noise texture */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.4 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.6;
+    mix-blend-mode: overlay;
+  }
+
+  /* NAV */
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    background: rgba(10, 10, 10, 0.72);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+  .logo-mark {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000;
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 17px;
+    font-style: italic;
+  }
+  .logo-text { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 500; letter-spacing: -0.04em; }
+  .nav-links { display: flex; gap: 36px; font-size: 14px; color: var(--text-dim); }
+  .nav-links a { text-decoration: none; color: inherit; transition: color 0.15s ease; }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta { display: flex; align-items: center; gap: 12px; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    font-weight: 600;
+    border-color: var(--accent);
+    box-shadow: 0 4px 16px rgba(212, 255, 58, 0.15);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 4px var(--accent-soft), 0 8px 24px rgba(212, 255, 58, 0.25);
+  }
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: var(--line-soft);
+  }
+  .btn-secondary:hover { background: var(--bg-elev); border-color: var(--line-bright); }
+  .btn-ghost { color: var(--text-dim); padding: 8px 12px; }
+  .btn-ghost:hover { color: var(--text); }
+  .btn-lg { padding: 16px 28px; font-size: 15px; }
+
+  /* HERO */
+  .hero { position: relative; padding: 180px 32px 120px; overflow: hidden; }
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 96px 96px;
+    background-position: -1px -1px;
+    mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 20%, transparent 70%);
+    -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 20%, transparent 70%);
+    opacity: 0.5;
+  }
+  .hero-glow {
+    position: absolute;
+    width: 900px; height: 900px;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    background: radial-gradient(circle, var(--accent-dim) 0%, transparent 50%);
+    filter: blur(80px);
+    pointer-events: none;
+  }
+  .hero-inner { max-width: 1280px; margin: 0 auto; position: relative; z-index: 2; }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 32px;
+  }
+  .eyebrow-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.4); }
+  }
+
+  .hero h1 {
+    font-size: clamp(3.5rem, 9vw, 8rem);
+    font-weight: 400;
+    margin-bottom: 28px;
+    max-width: 18ch;
+  }
+  .hero h1 .accent { color: var(--accent); font-style: italic; font-weight: 300; }
+  .hero-sub {
+    font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+    color: var(--text-dim);
+    max-width: 540px;
+    margin-bottom: 44px;
+    line-height: 1.5;
+  }
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 80px; }
+  .hero-meta { display: flex; gap: 32px; flex-wrap: wrap; font-size: 13px; color: var(--text-muted); margin-bottom: 80px; }
+  .hero-meta-item { display: flex; align-items: center; gap: 8px; }
+  .hero-meta-item::before {
+    content: '';
+    width: 14px; height: 14px;
+    background: var(--accent);
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3'><polyline points='20 6 9 17 4 12'/></svg>") no-repeat center / contain;
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3'><polyline points='20 6 9 17 4 12'/></svg>") no-repeat center / contain;
+  }
+
+  /* WORKFLOW DEMO */
+  .workflow-demo {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 8px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .workflow-demo::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+  .workflow-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .workflow-window-dots { display: flex; gap: 6px; }
+  .workflow-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--bg-elev); border: 1px solid var(--line-soft); }
+  .workflow-title { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+  .workflow-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .workflow-canvas { padding: 40px 32px; display: flex; flex-direction: column; gap: 16px; }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+  }
+  .step.trigger { border-left: 3px solid #60a5fa; }
+  .step.action { border-left: 3px solid #c084fc; }
+  .step.ai { border-left: 3px solid var(--accent); }
+  .step-icon {
+    width: 40px; height: 40px;
+    background: var(--bg-elev);
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .step-content { flex: 1; min-width: 0; }
+  .step-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .step-name { font-weight: 500; font-size: 15px; }
+  .step-desc { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+  .step-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .step-status::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  .connector-line { width: 1px; height: 16px; background: var(--line-soft); margin-left: 27px; }
+
+  /* MARQUEE */
+  .marquee-section {
+    padding: 60px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+  }
+  .marquee-label {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    margin-bottom: 32px;
+  }
+  .marquee {
+    display: flex;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+  }
+  .marquee-track {
+    display: flex;
+    gap: 24px;
+    animation: scroll 50s linear infinite;
+    flex-shrink: 0;
+    padding-right: 24px;
+  }
+  @keyframes scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 14px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    transition: all 0.2s ease;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  .pill-icon { font-size: 16px; }
+
+  /* Brand logo styling — works on light and dark contexts */
+  .brand-logo {
+    width: 18px;
+    height: 18px;
+    display: inline-block;
+    object-fit: contain;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+  .step-icon .brand-logo {
+    width: 26px;
+    height: 26px;
+  }
+  .stack-pill .brand-logo {
+    width: 16px;
+    height: 16px;
+  }
+  /* Some logos are dark by nature (Notion, GitHub, Anthropic) — invert to make visible on dark bg */
+  .brand-logo.invert {
+    filter: invert(1) brightness(1.05);
+  }
+
+  /* SECTIONS */
+  section { padding: 140px 32px; position: relative; }
+  .section-inner { max-width: 1280px; margin: 0 auto; }
+  .section-header { max-width: 720px; margin-bottom: 80px; }
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 24px;
+  }
+  .label::before {
+    content: '';
+    width: 24px;
+    height: 1px;
+    background: var(--accent);
+  }
+  .section-title { font-size: clamp(2.5rem, 6vw, 5rem); margin-bottom: 24px; }
+  .section-sub { font-size: clamp(1rem, 1.2vw, 1.125rem); color: var(--text-dim); max-width: 540px; line-height: 1.6; }
+
+  /* HOW IT WORKS */
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .step-card { background: var(--bg); padding: 56px 40px; position: relative; transition: background 0.3s ease; }
+  .step-card:hover { background: var(--bg-card); }
+  .step-num {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: 96px;
+    line-height: 1;
+    color: var(--accent);
+    margin-bottom: 32px;
+    font-variation-settings: 'opsz' 144, 'SOFT' 100;
+  }
+  .step-card h3 { font-size: 1.75rem; margin-bottom: 12px; font-weight: 500; }
+  .step-card p { color: var(--text-dim); font-size: 0.95rem; line-height: 1.6; }
+
+  /* USE CASES */
+  .cases-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .case-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 36px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .case-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .case-card:hover { border-color: var(--line-bright); transform: translateY(-2px); }
+  .case-card:hover::before { opacity: 1; }
+  .case-savings {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .case-savings::before { content: '↑'; font-family: 'Fraunces', serif; font-size: 14px; }
+  .case-card h3 { font-size: 1.625rem; margin-bottom: 12px; font-weight: 500; }
+  .case-card p { color: var(--text-dim); margin-bottom: 24px; font-size: 0.95rem; line-height: 1.6; }
+  .case-stack { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stack-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  /* PRICING */
+  .pricing-section { background: var(--bg-soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .pricing-header { text-align: center; max-width: 720px; margin: 0 auto 64px; }
+  .pricing-header .label { justify-content: center; }
+  .pricing-header .label::before { display: none; }
+  .pricing-header .label::after {
+    content: '';
+    width: 24px; height: 1px;
+    background: var(--accent);
+    margin-left: 10px;
+  }
+  .tier-toggle {
+    display: inline-flex;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px;
+    margin-top: 32px;
+  }
+  .tier-toggle button {
+    padding: 10px 24px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-dim);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+  .tier-toggle button.active { background: var(--accent); color: #000; }
+  .tier-toggle .save { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 11px; margin-left: 6px; }
+  .tier-toggle button.active .save { color: #000; }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .price-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 40px 32px;
+    position: relative;
+    transition: all 0.3s ease;
+  }
+  .price-card:hover { border-color: var(--line-bright); }
+  .price-card.featured {
+    background: linear-gradient(180deg, rgba(212, 255, 58, 0.04) 0%, var(--bg) 60%);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 32px 64px -12px rgba(212, 255, 58, 0.15);
+  }
+  .badge {
+    position: absolute;
+    top: -10px;
+    left: 32px;
+    background: var(--accent);
+    color: #000;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+  .plan-name { font-family: 'Fraunces', serif; font-size: 1.5rem; margin-bottom: 6px; font-weight: 500; }
+  .plan-tag { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; }
+  .plan-price { margin-bottom: 28px; display: flex; align-items: baseline; gap: 6px; }
+  .price-num {
+    font-family: 'Fraunces', serif;
+    font-size: 3.5rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .price-period { font-size: 13px; color: var(--text-muted); }
+  .plan-features { list-style: none; margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
+  .plan-features li {
+    font-size: 14px;
+    color: var(--text-dim);
+    padding: 10px 0;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .plan-features li::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    margin-top: 4px;
+    background: var(--accent);
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3'><polyline points='20 6 9 17 4 12'/></svg>") no-repeat center / contain;
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3'><polyline points='20 6 9 17 4 12'/></svg>") no-repeat center / contain;
+  }
+  .price-card .btn { width: 100%; justify-content: center; padding: 14px; font-size: 14px; }
+
+  .templates-strip {
+    margin-top: 64px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 48px;
+    text-align: center;
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+    position: relative;
+    overflow: hidden;
+  }
+  .templates-strip::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, var(--accent-soft) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .templates-strip h3 { font-size: 2rem; margin-bottom: 12px; position: relative; }
+  .templates-strip p { color: var(--text-dim); margin-bottom: 24px; position: relative; }
+
+  /* DONE FOR YOU */
+  .dfy-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 80px; align-items: center; }
+  .dfy-pricing {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: var(--shadow);
+  }
+  .dfy-tier { padding: 20px 0; border-bottom: 1px solid var(--line); }
+  .dfy-tier:last-child { border: 0; }
+  .dfy-tier:first-child { padding-top: 0; }
+  .dfy-tier-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .dfy-tier-name { font-weight: 500; font-size: 15px; }
+  .dfy-tier-price { font-family: 'Fraunces', serif; font-size: 1.5rem; font-weight: 500; }
+  .dfy-tier-desc { font-size: 13px; color: var(--text-muted); }
+  .dfy-list { list-style: none; margin: 32px 0; }
+  .dfy-list li {
+    display: flex;
+    gap: 12px;
+    padding: 8px 0;
+    color: var(--text-dim);
+    font-size: 15px;
+  }
+  .dfy-list li::before { content: '→'; color: var(--accent); font-family: 'Fraunces', serif; font-weight: 500; }
+
+  /* FAQ */
+  .faq-list { max-width: 800px; margin: 0 auto; }
+  .faq-item { border-bottom: 1px solid var(--line); cursor: pointer; }
+  .faq-item summary {
+    list-style: none;
+    padding: 28px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.125rem;
+    font-weight: 500;
+    transition: color 0.2s ease;
+  }
+  .faq-item summary::-webkit-details-marker { display: none; }
+  .faq-item summary:hover { color: var(--accent); }
+  .faq-icon {
+    width: 32px; height: 32px;
+    border: 1px solid var(--line-soft);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-size: 16px;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+    margin-left: 24px;
+  }
+  .faq-item[open] .faq-icon { transform: rotate(45deg); background: var(--accent); color: #000; }
+  .faq-answer { padding-bottom: 28px; color: var(--text-dim); font-size: 1rem; line-height: 1.65; max-width: 640px; }
+
+  /* FINAL CTA */
+  .final-cta { text-align: center; position: relative; overflow: hidden; }
+  .final-cta-bg {
+    position: absolute;
+    width: 800px; height: 800px;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, var(--accent-dim) 0%, transparent 50%);
+    filter: blur(80px);
+    pointer-events: none;
+  }
+  .final-cta h2 { font-size: clamp(2.5rem, 7vw, 6rem); max-width: 18ch; margin: 0 auto 32px; position: relative; }
+  .final-cta p { color: var(--text-dim); font-size: 1.125rem; margin-bottom: 40px; position: relative; }
+
+  /* FOOTER */
+  footer { border-top: 1px solid var(--line); padding: 48px 32px; background: var(--bg-soft); }
+  .footer-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+  .footer-links { display: flex; gap: 32px; font-size: 13px; }
+  .footer-links a { color: var(--text-muted); text-decoration: none; transition: color 0.2s ease; }
+  .footer-links a:hover { color: var(--text); }
+  .footer-copy { color: var(--text-muted); font-size: 13px; }
+
+  /* MODAL */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    animation: bgFade 0.25s ease;
+  }
+  .modal-bg.active { display: flex; }
+  @keyframes bgFade { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--bg-soft);
+    border: 1px solid var(--line-soft);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 36px;
+    position: relative;
+    animation: modalIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: var(--shadow);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-close {
+    position: absolute;
+    top: 20px; right: 20px;
+    background: transparent;
+    border: 1px solid var(--line-soft);
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    color: var(--text-muted);
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+    transition: all 0.2s ease;
+  }
+  .modal-close:hover { color: var(--text); border-color: var(--line-bright); }
+  .modal h3 { font-size: 1.875rem; margin-bottom: 8px; font-weight: 500; }
+  .modal-sub { color: var(--text-dim); font-size: 14px; margin-bottom: 28px; }
+
+  .field { margin-bottom: 18px; }
+  .field-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    display: block;
+  }
+  input, select, textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    transition: all 0.2s ease;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    background: var(--bg-card);
+  }
+  textarea { resize: vertical; min-height: 100px; font-family: inherit; }
+
+  .pay-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pay-btn {
+    padding: 14px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+  }
+  .pay-btn:hover { border-color: var(--line-bright); }
+  .pay-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+
+  .modal .btn-primary { width: 100%; justify-content: center; padding: 14px; margin-top: 8px; }
+  .legal { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 16px; line-height: 1.5; }
+  .legal a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 2px; }
+
+  .success { text-align: center; padding: 24px 0; }
+  .success-mark {
+    width: 64px; height: 64px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    color: #000;
+    font-weight: 600;
+  }
+
+  /* FADE UP */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(24px);
+    animation: fadeUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.35s; }
+  .delay-4 { animation-delay: 0.5s; }
+  .delay-5 { animation-delay: 0.65s; }
+  .delay-6 { animation-delay: 0.8s; }
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+  /* RESPONSIVE */
+  @media (max-width: 968px) {
+    .nav-links { display: none; }
+    .steps-grid { grid-template-columns: 1fr; }
+    .cases-grid { grid-template-columns: 1fr; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    .dfy-grid { grid-template-columns: 1fr; gap: 40px; }
+    section { padding: 80px 24px; }
+    .hero { padding: 140px 24px 80px; }
+    .hero-actions { flex-direction: column; align-items: stretch; }
+    .hero-meta { gap: 16px; }
+    .nav-inner { padding: 14px 20px; }
+  }
+
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--line-bright); border-radius: 5px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <div class="logo-mark">F</div>
+      <span class="logo-text">Flow.</span>
+    </a>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#cases">Use cases</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#service">Done-for-you</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <div class="nav-cta">
+      <a href="../dashboard/login.html" class="btn btn-ghost">Sign in</a>
+      <button class="btn btn-primary" onclick="openModal('signup')">Start free</button>
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-inner">
+    <div class="fade-in delay-1">
+      <span class="eyebrow">
+        <span class="eyebrow-dot"></span>
+        <span>v1.0 — Now in early access</span>
+      </span>
+    </div>
+    <h1 class="fade-in delay-2">
+      Automate the <span class="accent">tedious.</span><br>
+      Keep the <span class="italic">thinking.</span>
+    </h1>
+    <p class="hero-sub fade-in delay-3">
+      Flow connects your tools and lets AI run the workflows you've been doing by hand. Email, calendar, notes, Claude — wired together in minutes, not weeks.
+    </p>
+    <div class="hero-actions fade-in delay-4">
+      <button class="btn btn-primary btn-lg" onclick="openModal('signup')">
+        Start building free
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+      <button class="btn btn-secondary btn-lg" onclick="document.getElementById('how').scrollIntoView()">
+        See how it works
+      </button>
+    </div>
+    <div class="hero-meta fade-in delay-5">
+      <span class="hero-meta-item">No credit card required</span>
+      <span class="hero-meta-item">5-minute setup</span>
+      <span class="hero-meta-item">Cancel anytime</span>
+    </div>
+
+    <div class="workflow-demo fade-in delay-6">
+      <div class="workflow-tabs">
+        <div class="workflow-window-dots">
+          <span class="workflow-dot"></span>
+          <span class="workflow-dot"></span>
+          <span class="workflow-dot"></span>
+        </div>
+        <div class="workflow-title">flow.ai/automations/morning-brief</div>
+        <div class="workflow-status">
+          <span class="eyebrow-dot" style="margin: 0;"></span>
+          <span>Running</span>
+        </div>
+      </div>
+      <div class="workflow-canvas">
+        <div class="step trigger">
+          <div class="step-icon">⏰</div>
+          <div class="step-content">
+            <div class="step-tag">Trigger · Daily at 8:00 AM</div>
+            <div class="step-name">Schedule</div>
+            <div class="step-desc">Runs every weekday morning</div>
+          </div>
+          <div class="step-status"><span>Active</span></div>
+        </div>
+        <div class="connector-line"></div>
+        <div class="step action">
+          <div class="step-icon"><img class="brand-logo" src="https://cdn.simpleicons.org/gmail/EA4335" alt="Gmail" /></div>
+          <div class="step-content">
+            <div class="step-tag">Action · Fetch data</div>
+            <div class="step-name">Gmail — Get unread emails</div>
+            <div class="step-desc">Last 24 hours, important label</div>
+          </div>
+          <div class="step-status"><span>12 found</span></div>
+        </div>
+        <div class="connector-line"></div>
+        <div class="step ai">
+          <div class="step-icon"><img class="brand-logo invert" src="https://cdn.simpleicons.org/anthropic" alt="Claude" /></div>
+          <div class="step-content">
+            <div class="step-tag">Action · Process with AI</div>
+            <div class="step-name">Claude — Synthesize a brief</div>
+            <div class="step-desc">Summarize emails + today's calendar into one page</div>
+          </div>
+          <div class="step-status"><span>Generating</span></div>
+        </div>
+        <div class="connector-line"></div>
+        <div class="step action">
+          <div class="step-icon"><img class="brand-logo invert" src="https://cdn.simpleicons.org/notion" alt="Notion" /></div>
+          <div class="step-content">
+            <div class="step-tag">Action · Save output</div>
+            <div class="step-name">Notion — Create page in Daily Briefs</div>
+            <div class="step-desc">Today's date · with summary + action items</div>
+          </div>
+          <div class="step-status"><span>Queued</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="marquee-section">
+  <div class="marquee-label">Connects with the tools you already use</div>
+  <div class="marquee">
+    <div class="marquee-track">
+      <span class="pill"><img class="brand-logo" src="https://cdn.simpleicons.org/gmail/EA4335" alt="" /> Gmail</span>
+      <span class="pill"><img class="brand-logo" src="https://cdn.simpleicons.org/googlecalendar/4285F4" alt="" /> Google Calendar</span>
+      <span class="pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/notion" alt="" /> Notion</span>
+      <span class="pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/anthropic" alt="" /> Claude API</span>
+      <span class="pill"><img class="brand-logo" src="https://cdn.simpleicons.org/slack/4A154B" alt="" /> Slack</span>
+      <span class="pill"><span class="pill-icon">🔗</span> Webhooks</span>
+      <span class="pill"><span class="pill-icon">⏰</span> Schedule</span>
+      <span class="pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/github" alt="" /> GitHub</span>
+      <span class="pill"><img class="brand-logo" src="https://cdn.simpleicons.org/googledrive/4285F4" alt="" /> Google Drive</span>
+      <span class="pill"><span class="pill-icon">🌐</span> HTTP Request</span>
+      <span class="pill"><img class="brand-logo" src="https://cdn.simpleicons.org/gmail/EA4335" alt="" /> Gmail</span>
+      <span class="pill"><img class="brand-logo" src="https://cdn.simpleicons.org/googlecalendar/4285F4" alt="" /> Google Calendar</span>
+      <span class="pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/notion" alt="" /> Notion</span>
+      <span class="pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/anthropic" alt="" /> Claude API</span>
+      <span class="pill"><img class="brand-logo" src="https://cdn.simpleicons.org/slack/4A154B" alt="" /> Slack</span>
+      <span class="pill"><span class="pill-icon">🔗</span> Webhooks</span>
+      <span class="pill"><span class="pill-icon">⏰</span> Schedule</span>
+      <span class="pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/github" alt="" /> GitHub</span>
+      <span class="pill"><img class="brand-logo" src="https://cdn.simpleicons.org/googledrive/4285F4" alt="" /> Google Drive</span>
+      <span class="pill"><span class="pill-icon">🌐</span> HTTP Request</span>
+    </div>
+  </div>
+</div>
+
+<section id="how">
+  <div class="section-inner">
+    <div class="section-header">
+      <span class="label">How it works</span>
+      <h2 class="section-title">Three steps. <span class="italic" style="color: var(--accent);">Zero code.</span></h2>
+      <p class="section-sub">Build your first automation in under five minutes. Save hours every week after that.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <h3>Pick a trigger</h3>
+        <p>A new email. A calendar event starting. A scheduled time. Pick what kicks things off.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <h3>Add actions</h3>
+        <p>Chain Claude AI, Notion, Gmail, or any of our connectors. Pass data between steps with simple variables.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <h3>Let it run</h3>
+        <p>Flow watches your triggers and runs your workflow. View logs, edit anytime, sleep better.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="cases" style="background: var(--bg-soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);">
+  <div class="section-inner">
+    <div class="section-header">
+      <span class="label">What people build</span>
+      <h2 class="section-title">Workflows that pay <span class="italic" style="color: var(--accent);">for themselves.</span></h2>
+    </div>
+    <div class="cases-grid">
+      <div class="case-card">
+        <div class="case-savings">Saves ~5 hrs/week</div>
+        <h3>Smart inbox triage</h3>
+        <p>Claude reads incoming email, classifies it (urgent / FYI / spam), summarizes, and routes to the right place — Notion task, Slack ping, or auto-reply.</p>
+        <div class="case-stack">
+          <span class="stack-pill"><img class="brand-logo" src="https://cdn.simpleicons.org/gmail/EA4335" alt="" /> Gmail</span>
+          <span class="stack-pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/anthropic" alt="" /> Claude</span>
+          <span class="stack-pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/notion" alt="" /> Notion</span>
+        </div>
+      </div>
+      <div class="case-card">
+        <div class="case-savings">Saves ~3 hrs/week</div>
+        <h3>Daily AI digest</h3>
+        <p>Every morning at 8am, Flow pulls your unread emails and today's calendar, asks Claude to synthesize them into a one-page brief, and lands it in Notion.</p>
+        <div class="case-stack">
+          <span class="stack-pill">⏰ Schedule</span>
+          <span class="stack-pill"><img class="brand-logo" src="https://cdn.simpleicons.org/gmail/EA4335" alt="" /> Gmail</span>
+          <span class="stack-pill"><img class="brand-logo" src="https://cdn.simpleicons.org/googlecalendar/4285F4" alt="" /> Calendar</span>
+          <span class="stack-pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/anthropic" alt="" /> Claude</span>
+        </div>
+      </div>
+      <div class="case-card">
+        <div class="case-savings">Saves ~4 hrs/week</div>
+        <h3>Auto meeting notes</h3>
+        <p>15 minutes before any meeting, Flow pulls related Notion pages, generates a briefing, and emails it to you. After: Claude formats your notes.</p>
+        <div class="case-stack">
+          <span class="stack-pill"><img class="brand-logo" src="https://cdn.simpleicons.org/googlecalendar/4285F4" alt="" /> Calendar</span>
+          <span class="stack-pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/notion" alt="" /> Notion</span>
+          <span class="stack-pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/anthropic" alt="" /> Claude</span>
+        </div>
+      </div>
+      <div class="case-card">
+        <div class="case-savings">Saves ~6 hrs/week</div>
+        <h3>Lead intake autopilot</h3>
+        <p>A form submission hits a webhook → Claude qualifies the lead → Notion logs it → Gmail drafts a personalized first reply. All before your coffee gets cold.</p>
+        <div class="case-stack">
+          <span class="stack-pill">🔗 Webhook</span>
+          <span class="stack-pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/anthropic" alt="" /> Claude</span>
+          <span class="stack-pill"><img class="brand-logo invert" src="https://cdn.simpleicons.org/notion" alt="" /> Notion</span>
+          <span class="stack-pill"><img class="brand-logo" src="https://cdn.simpleicons.org/gmail/EA4335" alt="" /> Gmail</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="pricing-section">
+  <div class="section-inner">
+    <div class="pricing-header">
+      <span class="label">Pricing</span>
+      <h2 class="section-title">Pay for what you <span class="italic" style="color: var(--accent);">automate.</span></h2>
+      <p class="section-sub" style="margin: 0 auto;">Start free. Scale when your workflows do.</p>
+      <div class="tier-toggle" id="tierToggle">
+        <button class="active" onclick="setTier('monthly', this)">Monthly</button>
+        <button onclick="setTier('annual', this)">Annual<span class="save">−20%</span></button>
+      </div>
+    </div>
+
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="plan-name">Hobby</div>
+        <div class="plan-tag">For tinkering and personal use</div>
+        <div class="plan-price">
+          <span class="price-num">$0</span>
+          <span class="price-period">forever</span>
+        </div>
+        <button class="btn btn-secondary" onclick="openModal('signup', 'hobby')">Get started</button>
+        <ul class="plan-features">
+          <li>Up to 3 active automations</li>
+          <li>100 runs per month</li>
+          <li>All connectors</li>
+          <li>Bring your own API keys</li>
+          <li>Community support</li>
+        </ul>
+      </div>
+
+      <div class="price-card featured">
+        <div class="badge">Most popular</div>
+        <div class="plan-name">Pro</div>
+        <div class="plan-tag">For power users and freelancers</div>
+        <div class="plan-price">
+          <span class="price-num price" data-monthly="29" data-annual="23">$29</span>
+          <span class="price-period">/ month</span>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('signup', 'pro')">Start 14-day trial</button>
+        <ul class="plan-features">
+          <li>Unlimited automations</li>
+          <li>5,000 runs per month</li>
+          <li>Claude included (no API key needed)</li>
+          <li>Run history + logs</li>
+          <li>Webhooks + scheduled triggers</li>
+          <li>Priority email support</li>
+        </ul>
+      </div>
+
+      <div class="price-card">
+        <div class="plan-name">Team</div>
+        <div class="plan-tag">For agencies and growing teams</div>
+        <div class="plan-price">
+          <span class="price-num price" data-monthly="99" data-annual="79">$99</span>
+          <span class="price-period">/ month</span>
+        </div>
+        <button class="btn btn-secondary" onclick="openModal('signup', 'team')">Start 14-day trial</button>
+        <ul class="plan-features">
+          <li>Everything in Pro</li>
+          <li>5 team seats</li>
+          <li>25,000 runs per month</li>
+          <li>Shared workflow library</li>
+          <li>SSO + audit logs</li>
+          <li>Slack + private support</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="templates-strip">
+      <span class="label" style="justify-content: center; margin-bottom: 16px;">One-time purchase</span>
+      <h3>Just need a single workflow?</h3>
+      <p>Buy a pre-built automation template. Configure it once, own it forever. No subscription.</p>
+      <button class="btn btn-secondary" onclick="openModal('templates')">Browse templates — from $9</button>
+    </div>
+  </div>
+</section>
+
+<section id="service">
+  <div class="section-inner">
+    <div class="dfy-grid">
+      <div>
+        <span class="label">Done-for-you</span>
+        <h2 class="section-title" style="font-size: clamp(2.5rem, 5vw, 4rem);">Don't want to build? <span class="italic" style="color: var(--accent);">We will.</span></h2>
+        <p class="section-sub" style="margin-bottom: 32px;">Tell us what you wish was automated. We design, build, and deploy the workflow for you — fully managed, fully yours.</p>
+        <ul class="dfy-list">
+          <li>30-min discovery call to map your process</li>
+          <li>Workflow built and tested in 5–7 days</li>
+          <li>30 days of revisions included</li>
+          <li>Full ownership — runs on your account</li>
+        </ul>
+        <button class="btn btn-primary btn-lg" onclick="openModal('intake')">
+          Book a discovery call
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <div class="dfy-pricing">
+        <span class="label">Starting at</span>
+        <div style="display: flex; align-items: baseline; gap: 8px; margin: 12px 0 32px;">
+          <span class="price-num">$499</span>
+          <span class="price-period">/ workflow</span>
+        </div>
+        <div class="dfy-tier">
+          <div class="dfy-tier-head">
+            <div class="dfy-tier-name">Single automation</div>
+            <div class="dfy-tier-price">$499</div>
+          </div>
+          <div class="dfy-tier-desc">One trigger, up to 4 actions</div>
+        </div>
+        <div class="dfy-tier">
+          <div class="dfy-tier-head">
+            <div class="dfy-tier-name">Multi-step system</div>
+            <div class="dfy-tier-price">$1,499</div>
+          </div>
+          <div class="dfy-tier-desc">Up to 5 connected workflows</div>
+        </div>
+        <div class="dfy-tier">
+          <div class="dfy-tier-head">
+            <div class="dfy-tier-name">Custom build</div>
+            <div class="dfy-tier-price">$4,999+</div>
+          </div>
+          <div class="dfy-tier-desc">Unlimited workflows, custom integrations, training</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="background: var(--bg-soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);">
+  <div class="section-inner">
+    <div class="section-header" style="margin: 0 auto 64px; text-align: center;">
+      <span class="label" style="justify-content: center;">FAQ</span>
+      <h2 class="section-title">Questions, <span class="italic" style="color: var(--accent);">answered.</span></h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>Do I need to know how to code?<span class="faq-icon">+</span></summary>
+        <div class="faq-answer">No. Flow is fully visual — pick triggers and actions, drag them into a workflow, and it runs. If you can use a spreadsheet, you can use Flow.</div>
+      </details>
+      <details class="faq-item">
+        <summary>What's a "run"?<span class="faq-icon">+</span></summary>
+        <div class="faq-answer">One run = one execution of your workflow from start to finish. If your "Email to Notion" workflow fires 50 times this month, that's 50 runs.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Is my data safe?<span class="faq-icon">+</span></summary>
+        <div class="faq-answer">Flow uses OAuth to connect to your accounts — we never see your passwords. Credentials are encrypted at rest. You can disconnect any service in one click.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Can I cancel anytime?<span class="faq-icon">+</span></summary>
+        <div class="faq-answer">Yes — cancel from your dashboard, no questions asked. Your workflows keep running until the end of your billing period.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Do I need a Claude API key?<span class="faq-icon">+</span></summary>
+        <div class="faq-answer">On the free Hobby plan, yes — you bring your own. On Pro and Team, Claude is included in your subscription with generous monthly limits.</div>
+      </details>
+      <details class="faq-item">
+        <summary>What if I need a connector you don't have?<span class="faq-icon">+</span></summary>
+        <div class="faq-answer">Use the generic Webhook or HTTP Request connector — it can talk to virtually any API. Or request a native connector and we'll prioritize it.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="final-cta">
+  <div class="final-cta-bg"></div>
+  <div class="section-inner">
+    <h2>Stop doing the <span class="italic" style="color: var(--accent);">same things</span> every day.</h2>
+    <p>Start your first automation in under 5 minutes. No credit card required.</p>
+    <button class="btn btn-primary btn-lg" onclick="openModal('signup')" style="position: relative;">
+      Start free
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <a href="#" class="logo">
+      <div class="logo-mark">F</div>
+      <span class="logo-text">Flow.</span>
+    </a>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Contact</a>
+      <a href="#">Twitter</a>
+    </div>
+    <div class="footer-copy">© 2026 Flow AI. Built with intention.</div>
+  </div>
+</footer>
+
+<div class="modal-bg" id="modal" onclick="if(event.target.id==='modal')closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <h3 id="modalTitle">Start free</h3>
+    <p class="modal-sub" id="modalSub">No credit card needed.</p>
+
+    <form id="signupForm" onsubmit="handleSignup(event)">
+      <div class="field">
+        <label class="field-label">Email</label>
+        <input type="email" name="email" required placeholder="you@company.com" />
+      </div>
+      <div class="field" id="passwordField">
+        <label class="field-label">Password</label>
+        <input type="password" name="password" required minlength="8" placeholder="At least 8 characters" />
+      </div>
+      <div class="field" id="planField">
+        <label class="field-label">Plan</label>
+        <select name="plan" id="planSelect" onchange="togglePay()">
+          <option value="hobby">Hobby — Free</option>
+          <option value="pro">Pro — $29/mo</option>
+          <option value="team">Team — $99/mo</option>
+        </select>
+      </div>
+      <div class="field" id="paymentField" style="display:none;">
+        <label class="field-label">Payment method</label>
+        <div class="pay-options">
+          <button type="button" class="pay-btn" onclick="selectPay('stripe', this)">
+            <span style="font-size:18px;">💳</span> Card
+          </button>
+          <button type="button" class="pay-btn" onclick="selectPay('paypal', this)">
+            <span style="font-size:18px;">🅿️</span> PayPal
+          </button>
+        </div>
+        <input type="hidden" name="payment_method" id="payInput" />
+      </div>
+      <button type="submit" class="btn btn-primary" id="submitBtn">Create account</button>
+      <p class="legal">By signing up you agree to our <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
+    </form>
+
+    <form id="intakeForm" onsubmit="handleIntake(event)" style="display:none;">
+      <div class="field">
+        <label class="field-label">Name</label>
+        <input type="text" name="name" required placeholder="Your name" />
+      </div>
+      <div class="field">
+        <label class="field-label">Email</label>
+        <input type="email" name="email" required placeholder="you@company.com" />
+      </div>
+      <div class="field">
+        <label class="field-label">What do you want to automate?</label>
+        <textarea name="description" required placeholder="e.g. Every Monday, pull last week's sales data, summarize it, and post in our Slack."></textarea>
+      </div>
+      <div class="field">
+        <label class="field-label">Budget</label>
+        <select name="budget">
+          <option>$499 — Single workflow</option>
+          <option>$1,499 — Multi-step system</option>
+          <option>$4,999+ — Custom build</option>
+          <option>Not sure yet</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Submit request</button>
+    </form>
+
+    <div class="success" id="successState" style="display:none;">
+      <div class="success-mark">✓</div>
+      <h3 id="successTitle">You're in.</h3>
+      <p class="modal-sub" id="successMsg">Check your email for next steps.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  function setTier(tier, btn) {
+    document.querySelectorAll('#tierToggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.price').forEach(el => {
+      el.textContent = '$' + (tier === 'monthly' ? el.dataset.monthly : el.dataset.annual);
+    });
+  }
+
+  const modal = document.getElementById('modal');
+  function openModal(mode = 'signup', plan = null) {
+    document.getElementById('signupForm').style.display = 'none';
+    document.getElementById('intakeForm').style.display = 'none';
+    document.getElementById('successState').style.display = 'none';
+
+    const title = document.getElementById('modalTitle');
+    const sub = document.getElementById('modalSub');
+    const submitBtn = document.getElementById('submitBtn');
+
+    if (mode === 'intake') {
+      title.textContent = 'Tell us what to build';
+      sub.textContent = "We'll reply within 24 hours.";
+      document.getElementById('intakeForm').style.display = 'block';
+    } else if (mode === 'templates') {
+      title.textContent = 'Templates coming soon';
+      sub.textContent = 'Drop your email and we\'ll notify you.';
+      document.getElementById('signupForm').style.display = 'block';
+      document.getElementById('passwordField').style.display = 'none';
+      document.getElementById('planField').style.display = 'none';
+      document.getElementById('paymentField').style.display = 'none';
+      submitBtn.textContent = 'Notify me';
+    } else if (mode === 'signin') {
+      title.textContent = 'Welcome back';
+      sub.textContent = 'Sign in to your Flow account.';
+      document.getElementById('signupForm').style.display = 'block';
+      document.getElementById('passwordField').style.display = 'block';
+      document.getElementById('planField').style.display = 'none';
+      document.getElementById('paymentField').style.display = 'none';
+      submitBtn.textContent = 'Sign in';
+    } else {
+      title.textContent = 'Start free';
+      sub.textContent = 'Build your first workflow in minutes.';
+      document.getElementById('signupForm').style.display = 'block';
+      document.getElementById('passwordField').style.display = 'block';
+      document.getElementById('planField').style.display = 'block';
+      submitBtn.textContent = 'Create account';
+      if (plan) {
+        document.getElementById('planSelect').value = plan;
+      }
+      togglePay();
+    }
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal() {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+  function togglePay() {
+    const plan = document.getElementById('planSelect').value;
+    const payField = document.getElementById('paymentField');
+    const submitBtn = document.getElementById('submitBtn');
+    if (plan === 'hobby') {
+      payField.style.display = 'none';
+      submitBtn.textContent = 'Create account';
+    } else {
+      payField.style.display = 'block';
+      submitBtn.textContent = 'Start 14-day trial';
+    }
+  }
+  function selectPay(method, btn) {
+    document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('payInput').value = method;
+  }
+
+  async function handleSignup(e) {
+    e.preventDefault();
+    const payload = Object.fromEntries(new FormData(e.target));
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Creating account…';
+
+    try {
+      const res = await fetch('http://localhost:4000/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: payload.email,
+          password: payload.password,
+          plan: payload.plan || 'hobby',
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Signup failed');
+
+      // Store token + user, redirect to dashboard
+      localStorage.setItem('flow_token', json.token);
+      localStorage.setItem('flow_user', JSON.stringify(json.user));
+
+      document.getElementById('signupForm').style.display = 'none';
+      document.getElementById('successState').style.display = 'block';
+      document.getElementById('successTitle').textContent = "You're in.";
+      document.getElementById('successMsg').textContent = 'Redirecting to your dashboard…';
+
+      setTimeout(() => {
+        // Adjust path if your dashboard lives elsewhere
+        window.location.href = '../dashboard/dashboard.html';
+      }, 1200);
+    } catch (err) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Create account';
+      alert('Could not create account: ' + err.message + '\n\nMake sure the API is running:\n  cd api && npm run dev');
+    }
+  }
+  async function handleIntake(e) {
+    e.preventDefault();
+    const payload = Object.fromEntries(new FormData(e.target));
+    try {
+      await fetch('http://localhost:4000/api/intake', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    } catch (err) { /* offline ok */ }
+    document.getElementById('intakeForm').style.display = 'none';
+    document.getElementById('successState').style.display = 'block';
+    document.getElementById('successTitle').textContent = 'Got it.';
+    document.getElementById('successMsg').textContent = "We'll reply within 24 hours with a calendar link.";
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+</script>
+</body>
+</html>
